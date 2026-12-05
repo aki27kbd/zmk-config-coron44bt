@@ -9,7 +9,8 @@
     x-invert;
     temp-layer-enabled;
     temp-layer = <4>;
-    temp-layer-activation-delay-ms = <50>;
+    temp-layer-activation-delay-ms = <600>;
+    temp-layer-minimum-idle-ms = <600>;
     temp-layer-deactivation-delay-ms = <700>;
 };
 

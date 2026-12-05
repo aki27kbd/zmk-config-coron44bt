@@ -17,6 +17,16 @@ jobs:
           work/z-shift-state
       - uses: actions/checkout@v6
         with:
+          repository: aki27kbd/zmk-module-runtime-input-processor
+          ref: 6166e58b70b1ebde3e89a0134797c76e0e6601c6
+          path: work/native/rip
+      - name: Test Auto Mouse physical typing guard
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -Iwork/native/rip/src/pointing \
+            work/native/rip/tests/temp_layer_typing_guard.c -o work/temp-layer-typing-guard
+          work/temp-layer-typing-guard | tee work/temp-layer-typing-guard.log
+      - uses: actions/checkout@v6
+        with:
           repository: cormoran/zmk
           ref: 1fc72aaff7a42bd533c1f4c9b3f23c5317c745f4
           path: work/native/zmk
@@ -53,6 +63,7 @@ jobs:
           name: z-shift-test-evidence
           path: |
             work/z-shift-reports.log
+            work/temp-layer-typing-guard.log
             work/z-shift-test/zephyr/.config
             work/z-shift-test/zephyr/linker_zephyr_pre0.cmd
             work/z-shift-test/zephyr/zephyr.dts

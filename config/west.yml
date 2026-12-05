@@ -18,8 +18,8 @@ manifest:
       remote: cormoran
       revision: c6a7fef3a3be3d3ace5de9a4b0628c6418cd1f3f
     - name: zmk-module-runtime-input-processor
-      remote: cormoran
-      revision: decf628d7ce5ed95b520c650824c28ea9de649c1
+      remote: aki27kbd
+      revision: 6166e58b70b1ebde3e89a0134797c76e0e6601c6 # physical typing guard for Auto Mouse
     - name: zmk-feature-os-detection
       remote: cormoran
       revision: 3052679f645b8fc1997275c2eaa6b86bdd55ca01
