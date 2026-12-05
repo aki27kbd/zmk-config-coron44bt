@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: aki27kbd/zmk-module-runtime-input-processor
-          ref: 6166e58b70b1ebde3e89a0134797c76e0e6601c6
+          ref: bc7d5e1c2a3b844eab4ede93d485596e61f46624
           path: work/native/rip
       - name: Test Auto Mouse physical typing guard
         run: |
