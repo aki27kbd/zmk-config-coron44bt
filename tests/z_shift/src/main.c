@@ -52,7 +52,7 @@ static void key(unsigned position, bool down) {
     }) >= 0);
 }
 static void begin(const char *name) {
-    k_msleep(170); /* Separate scenarios by more than the typing guard. */
+    /* No typing-idle pause: Shift must work directly after another letter. */
     scenario=name; reports=0; scenarios++;
 }
 static void expect_word(const char *word) {
@@ -87,25 +87,32 @@ int main(void) {
     setvbuf(stdout,NULL,_IOLBF,0);
     CHECK(zmk_usjis_listener_order_ok());
 
-    begin("z-s-immediate-shift-before-s");
-    key(0,true); key(1,true);
-    CHECK(reports == 2); expect(1,2,0); expect(2,2,0x16);
-    key(0,false); expect(3,0,0x16); key(1,false); expect(4,0,0); idle();
+    begin("fast-shift-directly-after-i-no-idle-required");
+    key(8,true); key(8,false); reports=0;
+    key(0,true); key(1,true); CHECK(reports == 0);
+    key(1,false); CHECK(reports == 3);
+    expect(1,2,0); expect(2,2,0x16); expect(3,2,0);
+    key(0,false); expect(4,0,0); idle();
 
-    begin("z-s-other-key-released-first");
-    key(0,true); k_msleep(20); key(1,true); expect(2,2,0x16);
-    key(1,false); expect(3,2,0); key(0,false); expect(4,0,0); idle();
+    begin("rolling-z-e-releasing-z-first-is-lowercase");
+    key(0,true); key(9,true); CHECK(reports == 0);
+    key(0,false); key(9,false); expect_word("ze"); idle();
+
+    begin("nested-z-e-releasing-e-first-selects-shift");
+    key(0,true); key(9,true); key(9,false);
+    expect(2,2,0x08); key(0,false); expect(reports,0,0); idle();
 
     begin("single-tap-lowercase-z");
     key(0,true); k_msleep(20); key(0,false); CHECK(reports == 0);
-    k_msleep(220); CHECK(reports == 2); expect(1,0,0x1d); expect(2,0,0); idle();
+    k_msleep(220); CHECK(reports == 2); expect_word("z"); idle();
 
     begin("released-z-before-u-keeps-order");
     key(0,true); k_msleep(10); key(0,false); key(2,true);
     CHECK(reports == 3); expect(1,0,0x1d); expect(2,0,0); expect(3,0,0x18);
-    key(2,false); expect(4,0,0); idle();
+    key(2,false); expect_word("zu"); idle();
 
-    begin("double-tap-uppercase-on-second-press");
+    begin("double-tap-uppercase-on-second-press-during-typing");
+    key(8,true); key(8,false); reports=0;
     key(0,true); k_msleep(20); key(0,false); k_msleep(30); key(0,true);
     CHECK(reports == 1); expect(1,2,0x1d);
     key(0,false); expect(2,0,0); idle();
@@ -115,14 +122,18 @@ int main(void) {
     CHECK(reports == 1); expect(1,2,0x1d);
     key(0,false); expect(2,0,0); idle();
 
+    begin("late-tap-release-still-has-full-200ms-double-window");
+    key(0,true); k_msleep(250); key(0,false); k_msleep(190); key(0,true);
+    CHECK(reports == 1); expect(1,2,0x1d);
+    key(0,false); expect(2,0,0); idle();
+
     begin("expired-double-tap-is-two-lowercase-z");
     key(0,true); key(0,false); k_msleep(220);
     key(0,true); key(0,false); k_msleep(220);
-    CHECK(reports == 4); expect(1,0,0x1d); expect(2,0,0);
-    expect(3,0,0x1d); expect(4,0,0); idle();
+    CHECK(reports == 4); expect_word("zz"); idle();
 
-    begin("isolated-hold-shift-at-180ms");
-    key(0,true); k_msleep(190); CHECK(reports == 1); expect(1,2,0);
+    begin("isolated-hold-shift-at-280ms");
+    key(0,true); k_msleep(290); CHECK(reports == 1); expect(1,2,0);
     key(0,false); expect(2,0,0); idle();
 
     begin("held-shift-multiple-letters-no-stray-z");
@@ -130,57 +141,56 @@ int main(void) {
     const unsigned word[] = {1,2,3,2};
     const uint8_t usages[] = {0x16,0x18,0x10,0x18};
     for(unsigned i=0;i<ARRAY_SIZE(word);i++) {
-        key(word[i],true); expect(reports,2,usages[i]);
-        key(word[i],false); expect(reports,2,0);
+        key(word[i],true);
+        if (i == 0) { CHECK(reports == 0); }
+        else { expect(reports,2,usages[i]); }
+        key(word[i],false); expect(reports-1,2,usages[i]); expect(reports,2,0);
     }
     key(0,false); CHECK(reports == 10); expect(10,0,0); idle();
 
     begin("duplicate-down-does-not-become-uppercase");
-    key(0,true); key(0,true); key(0,false); k_msleep(220);
-    CHECK(reports == 2); expect(1,0,0x1d); expect(2,0,0); idle();
+    key(0,true); key(0,true); key(0,false); key(0,false); k_msleep(220);
+    CHECK(reports == 2); expect_word("z"); idle();
 
     begin("external-right-shift-survives-z-shift-release");
-    key(5,true); key(0,true); key(1,true); expect(reports,0x22,0x16);
-    key(1,false); key(0,false); expect(reports,0x20,0);
+    key(5,true); key(0,true); key(1,true); key(1,false);
+    expect(reports-1,0x22,0x16);
+    key(0,false); expect(reports,0x20,0);
     key(5,false); expect(reports,0,0); idle();
 
     begin("windows-jis-at-with-z-shift");
-    key(0,true); key(6,true); expect(2,0,0x2f);
-    key(0,false); expect(3,0,0x2f); key(6,false); expect(4,0,0); idle();
+    key(0,true); key(6,true); key(6,false); expect(2,0,0x2f);
+    key(0,false); expect(reports,0,0); idle();
 
     begin("second-tap-held-remains-uppercase-without-extra-presses");
     key(0,true); key(0,false); k_msleep(30); key(0,true);
     expect(1,2,0x1d); k_msleep(300); CHECK(reports == 1);
     key(0,false); expect(2,0,0); idle();
 
-    begin("shizenn-overlapping-z-e-remains-lowercase");
-    key(1,true); key(1,false); k_msleep(40);
-    key(7,true); key(7,false); k_msleep(40);
-    key(8,true); key(8,false); k_msleep(40);
-    key(0,true); k_msleep(20); key(9,true);
-    key(0,false); key(9,false); k_msleep(40);
-    key(10,true); key(10,false); key(10,true); key(10,false);
-    k_msleep(220); expect_word("shizenn"); idle();
+    const unsigned gaps[] = {0,40,170,250};
+    for (unsigned j=0; j<ARRAY_SIZE(gaps); j++) {
+        begin("shizenn-z-e-roll-at-varied-prior-typing-gaps");
+        printf("PRIOR_GAP_MS=%u\n",gaps[j]);
+        key(1,true); key(1,false); k_msleep(30);
+        key(7,true); key(7,false); k_msleep(30);
+        key(8,true); key(8,false); k_msleep(gaps[j]);
+        key(0,true); k_msleep(20); key(9,true);
+        key(0,false); key(9,false); k_msleep(30);
+        key(10,true); key(10,false); key(10,true); key(10,false);
+        k_msleep(220); expect_word("shizenn"); idle();
+    }
 
-    begin("recent-typing-z-stays-literal-even-when-held");
-    key(8,true); key(8,false); k_msleep(140);
-    key(0,true); k_msleep(200); key(9,true);
-    key(9,false); key(0,false); expect_word("ize"); idle();
+    begin("slow-z-e-roll-below-hold-timeout-stays-lowercase");
+    key(0,true); k_msleep(240); key(9,true); k_msleep(20);
+    key(0,false); key(9,false); expect_word("ze"); idle();
 
-    begin("typing-idle-allows-immediate-shift-again");
-    key(8,true); key(8,false); k_msleep(170);
-    key(0,true); key(1,true); expect(reports,2,0x16);
-    key(1,false); key(0,false); idle();
+    begin("multiple-captured-letters-replay-after-literal-z");
+    key(0,true); key(9,true); key(10,true); key(0,false);
+    key(9,false); key(10,false); expect_word("zen"); idle();
 
-    begin("typing-streak-two-z-taps-stay-lowercase");
-    key(8,true); key(8,false); key(0,true); key(0,false);
-    key(0,true); key(0,false); expect_word("izz"); idle();
-
-    begin("translated-symbol-updates-typing-guard");
-    key(5,true); key(6,true); key(6,false); key(5,false);
-    reports=0;
-    key(0,true); key(9,true); key(0,false); key(9,false);
-    expect_word("ze"); idle();
+    begin("previous-letter-release-does-not-trigger-shift");
+    key(8,true); key(0,true); key(8,false); key(9,true);
+    key(0,false); key(9,false); expect_word("ize"); idle();
 
     printf("Z_SHIFT_HID_PASS scenarios=%u assertions=%u reports=%u\n",scenarios,assertions,total_reports);
     exit(0);

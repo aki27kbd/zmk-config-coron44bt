@@ -1,0 +1,12 @@
+description: Single/double Z resolver used inside the balanced hold-tap
+compatible: "coron44bt,z-shift-tap"
+include: zero_param.yaml
+properties:
+  bindings:
+    type: phandle-array
+    required: true
+    description: Lowercase Z followed by uppercase Z
+  double-tap-ms:
+    type: int
+    default: 200
+    description: Time from the first physical release to the second press

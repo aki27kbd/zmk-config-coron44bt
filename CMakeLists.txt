@@ -7,12 +7,12 @@ if(CONFIG_ZMK_USJIS)
 endif()
 
 if(CONFIG_CORON44BT_Z_SHIFT)
-  set(z_shift_source ${CMAKE_CURRENT_SOURCE_DIR}/src/behavior_z_shift.c)
-  target_sources(app PRIVATE ${z_shift_source})
+  set(z_shift_source ${CMAKE_CURRENT_SOURCE_DIR}/src/behavior_z_shift_tap.c)
+  target_sources(app PRIVATE src/behavior_z_shift.c ${z_shift_source})
   set_property(GLOBAL PROPERTY CORON44BT_Z_SHIFT_SOURCE ${z_shift_source})
 
-  # Send Shift (or a pending z) before keymap processes the next position,
-  # and observe keyboard activity before US-JIS can consume keycode events.
+  # Flush a decided lowercase z before a captured/replayed key reaches keymap.
+  # Core hold-tap remains earlier, so replay at its listener reaches this one.
   function(coron44bt_place_z_shift_listener)
     get_property(listener GLOBAL PROPERTY CORON44BT_Z_SHIFT_SOURCE)
     get_target_property(sources app SOURCES)
@@ -31,7 +31,7 @@ if(CONFIG_CORON44BT_Z_SHIFT)
     endif()
     list(INSERT sources ${index} ${listener})
     set_property(TARGET app PROPERTY SOURCES "${sources}")
-    message(STATUS "coron44bt Z_SHIFT: listener before keymap/US-JIS/HID at index ${index}")
+    message(STATUS "coron44bt Z tap: listener before keymap/US-JIS/HID at index ${index}")
   endfunction()
   cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR} CALL coron44bt_place_z_shift_listener)
 endif()

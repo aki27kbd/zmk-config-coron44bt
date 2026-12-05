@@ -14,8 +14,8 @@ zephyr_linker_sources(RODATA
 zephyr_linker_sources(SECTIONS ${CMAKE_CURRENT_SOURCE_DIR}/behaviors.ld)
 target_sources(app PRIVATE
   src/main.c
-  src/keymap.c
   ${ZMK_SOURCE_DIR}/app/src/behavior.c
+  ${ZMK_SOURCE_DIR}/app/src/behaviors/behavior_hold_tap.c
   ${ZMK_SOURCE_DIR}/app/src/behaviors/behavior_key_press.c
   ${ZMK_SOURCE_DIR}/app/src/hid.c
   ${ZMK_SOURCE_DIR}/app/src/hid_listener.c
@@ -23,4 +23,5 @@ target_sources(app PRIVATE
   ${ZMK_SOURCE_DIR}/app/src/events/keycode_state_changed.c
   ${ZMK_SOURCE_DIR}/app/src/events/position_state_changed.c
   ${ZMK_SOURCE_DIR}/app/src/events/endpoint_changed.c
+  src/keymap.c
 )

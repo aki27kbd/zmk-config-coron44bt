@@ -17,14 +17,29 @@
             label = "TEST_KP";
             #binding-cells = <1>;
         };
+        z_letter: z_letter {
+            compatible = "coron44bt,z-shift-tap";
+            label = "Z_LETTER";
+            #binding-cells = <0>;
+            bindings = <&kp Z>, <&kp LS(Z)>;
+            double-tap-ms = <200>;
+        };
+        z_balanced: z_balanced {
+            compatible = "zmk,behavior-hold-tap";
+            label = "Z_BALANCED";
+            #binding-cells = <2>;
+            flavor = "balanced";
+            tapping-term-ms = <280>;
+            require-prior-idle-ms = <0>;
+            quick-tap-ms = <0>;
+            bindings = <&kp>, <&z_letter>;
+        };
         z_shift: z_shift {
             compatible = "coron44bt,z-shift";
             label = "Z_SHIFT";
             #binding-cells = <0>;
-            bindings = <&kp LSHFT>, <&kp Z>, <&kp LS(Z)>;
-            hold-term-ms = <180>;
-            double-tap-ms = <200>;
-            require-prior-idle-ms = <150>;
+            bindings = <&z_balanced LSHIFT 0>;
+            tap-resolver = <&z_letter>;
         };
     };
     keymap {

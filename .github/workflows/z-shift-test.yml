@@ -10,11 +10,7 @@ jobs:
     container: zmkfirmware/zmk-build-arm:stable
     steps:
       - uses: actions/checkout@v6
-      - name: Test independent timing state machine
-        run: |
-          mkdir -p work
-          cc -std=c11 -Wall -Wextra -Werror -Isrc tests/z_shift/state_test.c -o work/z-shift-state
-          work/z-shift-state
+      - run: mkdir -p work
       - uses: actions/checkout@v6
         with:
           repository: aki27kbd/zmk-module-runtime-input-processor

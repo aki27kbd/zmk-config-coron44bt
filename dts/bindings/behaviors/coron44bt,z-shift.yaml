@@ -1,21 +1,12 @@
-description: Immediate Shift on another key, with independent single/double Z taps
+description: Stable Studio alias for balanced Z/Shift, with independent double tap
 compatible: "coron44bt,z-shift"
 include: zero_param.yaml
-
 properties:
   bindings:
     type: phandle-array
     required: true
-    description: Shift hold, lowercase tap, uppercase double tap (in that order)
-  hold-term-ms:
-    type: int
-    default: 180
-    description: Hold timeout when no other key is pressed
-  double-tap-ms:
-    type: int
-    default: 200
-    description: Time from first release to second press
-  require-prior-idle-ms:
-    type: int
-    default: 150
-    description: Prefer literal z when a non-modifier keyboard key was pressed recently
+    description: The standard ZMK balanced hold-tap binding
+  tap-resolver:
+    type: phandle
+    required: true
+    description: The lowercase/uppercase tap resolver used by the hold-tap
