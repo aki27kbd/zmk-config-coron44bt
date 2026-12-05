@@ -62,6 +62,22 @@ int main(void) {
     EXPECT(s, ZS_RELEASE, 30, 0, ZS_TAP_PENDING);
     EXPECT(s, ZS_TIMER, 221, ZS_TAP_Z, ZS_IDLE);
     EXPECT(s, ZS_RELEASE, 250, 0, ZS_IDLE);
+
+    /* A rolling z after recent typing is literal, including a long overlap. */
+    s = (struct z_shift_state){0};
+    EXPECT(s, ZS_TYPING_PRESS, 1000, ZS_Z_DOWN, ZS_TAP_HELD);
+    EXPECT(s, ZS_OTHER_PRESS, 1010, 0, ZS_TAP_HELD);
+    EXPECT(s, ZS_TIMER, 1500, 0, ZS_TAP_HELD);
+    EXPECT(s, ZS_TYPING_PRESS, 1510, 0, ZS_TAP_HELD);
+    EXPECT(s, ZS_RELEASE, 1520, ZS_Z_UP, ZS_IDLE);
+    EXPECT(s, ZS_RELEASE, 1530, 0, ZS_IDLE);
+
+    /* Recent activity must not steal the second tap of an idle-started Z. */
+    s = (struct z_shift_state){0};
+    EXPECT(s, ZS_PRESS, 2000, 0, ZS_PRESSED);
+    EXPECT(s, ZS_RELEASE, 2010, 0, ZS_TAP_PENDING);
+    EXPECT(s, ZS_TYPING_PRESS, 2030, ZS_UPPER_DOWN, ZS_UPPER_HELD);
+    EXPECT(s, ZS_RELEASE, 2040, ZS_UPPER_UP, ZS_IDLE);
     printf("Z_SHIFT_STATE_PASS assertions=%u\n", checks);
     return 0;
 }

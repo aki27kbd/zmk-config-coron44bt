@@ -15,3 +15,7 @@ properties:
     type: int
     default: 200
     description: Time from first release to second press
+  require-prior-idle-ms:
+    type: int
+    default: 150
+    description: Prefer literal z when a non-modifier keyboard key was pressed recently

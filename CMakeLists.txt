@@ -11,8 +11,8 @@ if(CONFIG_CORON44BT_Z_SHIFT)
   target_sources(app PRIVATE ${z_shift_source})
   set_property(GLOBAL PROPERTY CORON44BT_Z_SHIFT_SOURCE ${z_shift_source})
 
-  # Send Shift (or a pending z) before keymap processes the next position.
-  # A nested hold-tap created by tap-dance misses this first interruption.
+  # Send Shift (or a pending z) before keymap processes the next position,
+  # and observe keyboard activity before US-JIS can consume keycode events.
   function(coron44bt_place_z_shift_listener)
     get_property(listener GLOBAL PROPERTY CORON44BT_Z_SHIFT_SOURCE)
     get_target_property(sources app SOURCES)
@@ -20,7 +20,7 @@ if(CONFIG_CORON44BT_Z_SHIFT)
     set(index -1)
     set(i 0)
     foreach(source ${sources})
-      if(source MATCHES "/keymap\\.c$")
+      if(source MATCHES "/(keymap|usjis|hid_listener)\\.c$")
         set(index ${i})
         break()
       endif()
@@ -31,7 +31,7 @@ if(CONFIG_CORON44BT_Z_SHIFT)
     endif()
     list(INSERT sources ${index} ${listener})
     set_property(TARGET app PROPERTY SOURCES "${sources}")
-    message(STATUS "coron44bt Z_SHIFT: listener before keymap at index ${index}")
+    message(STATUS "coron44bt Z_SHIFT: listener before keymap/US-JIS/HID at index ${index}")
   endfunction()
   cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR} CALL coron44bt_place_z_shift_listener)
 endif()

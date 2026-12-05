@@ -51,7 +51,30 @@ static void key(unsigned position, bool down) {
         .state=down, .timestamp=k_uptime_get(),
     }) >= 0);
 }
-static void begin(const char *name) { scenario=name; reports=0; scenarios++; }
+static void begin(const char *name) {
+    k_msleep(170); /* Separate scenarios by more than the typing guard. */
+    scenario=name; reports=0; scenarios++;
+}
+static void expect_word(const char *word) {
+    bool held[256] = {0};
+    unsigned n = 0;
+    for (unsigned i = 0; i < reports; i++) {
+        bool current[256] = {0};
+        CHECK(captured[i].mods == 0);
+        for (unsigned j = 0; j < 6; j++) {
+            uint8_t usage = captured[i].keys[j];
+            if (!usage) { continue; }
+            current[usage] = true;
+            if (!held[usage]) {
+                CHECK(usage >= 4 && usage <= 0x1d);
+                CHECK(word[n] != 0);
+                CHECK(word[n++] == 'a' + usage - 4);
+            }
+        }
+        memcpy(held, current, sizeof(held));
+    }
+    CHECK(word[n] == 0);
+}
 static void idle(void) {
     CHECK(zmk_hid_get_keyboard_report()->body.modifiers == 0);
     CHECK(zmk_hid_get_explicit_mods() == 0);
@@ -130,7 +153,35 @@ int main(void) {
     expect(1,2,0x1d); k_msleep(300); CHECK(reports == 1);
     key(0,false); expect(2,0,0); idle();
 
-    k_msleep(220); CHECK(reports == 2); idle();
+    begin("shizenn-overlapping-z-e-remains-lowercase");
+    key(1,true); key(1,false); k_msleep(40);
+    key(7,true); key(7,false); k_msleep(40);
+    key(8,true); key(8,false); k_msleep(40);
+    key(0,true); k_msleep(20); key(9,true);
+    key(0,false); key(9,false); k_msleep(40);
+    key(10,true); key(10,false); key(10,true); key(10,false);
+    k_msleep(220); expect_word("shizenn"); idle();
+
+    begin("recent-typing-z-stays-literal-even-when-held");
+    key(8,true); key(8,false); k_msleep(140);
+    key(0,true); k_msleep(200); key(9,true);
+    key(9,false); key(0,false); expect_word("ize"); idle();
+
+    begin("typing-idle-allows-immediate-shift-again");
+    key(8,true); key(8,false); k_msleep(170);
+    key(0,true); key(1,true); expect(reports,2,0x16);
+    key(1,false); key(0,false); idle();
+
+    begin("typing-streak-two-z-taps-stay-lowercase");
+    key(8,true); key(8,false); key(0,true); key(0,false);
+    key(0,true); key(0,false); expect_word("izz"); idle();
+
+    begin("translated-symbol-updates-typing-guard");
+    key(5,true); key(6,true); key(6,false); key(5,false);
+    reports=0;
+    key(0,true); key(9,true); key(0,false); key(9,false);
+    expect_word("ze"); idle();
+
     printf("Z_SHIFT_HID_PASS scenarios=%u assertions=%u reports=%u\n",scenarios,assertions,total_reports);
     exit(0);
 }

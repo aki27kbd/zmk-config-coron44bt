@@ -9,6 +9,7 @@
 #include <zmk/keymap.h>
 #include <zmk/event_manager.h>
 #include <zmk/events/position_state_changed.h>
+#include <zmk/events/keycode_state_changed.h>
 #include "z_shift_state.h"
 
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
@@ -17,6 +18,7 @@ struct z_shift_config {
     struct zmk_behavior_binding bindings[3];
     uint32_t hold_ms;
     uint32_t double_ms;
+    uint32_t prior_idle_ms;
 };
 
 struct z_shift_data {
@@ -29,6 +31,8 @@ struct z_shift_data {
 /* Keep state transitions, emitted bindings and timer scheduling serialized.
  * Binding invocation raises keycode events, not position events. */
 K_MUTEX_DEFINE(z_shift_mutex);
+static bool typing_seen;
+static int64_t last_typing_timestamp;
 
 static void emit(const struct device *dev, unsigned index, bool down, int64_t now) {
     const struct z_shift_config *cfg = dev->config;
@@ -54,6 +58,8 @@ static void apply(const struct device *dev, enum z_shift_event event, int64_t no
     if (actions & ZS_SHIFT_UP) { emit(dev, 0, false, now); }
     if (actions & ZS_UPPER_DOWN) { emit(dev, 2, true, now); }
     if (actions & ZS_UPPER_UP) { emit(dev, 2, false, now); }
+    if (actions & ZS_Z_DOWN) { emit(dev, 1, true, now); }
+    if (actions & ZS_Z_UP) { emit(dev, 1, false, now); }
 
     if (data->state.phase == ZS_PRESSED || data->state.phase == ZS_TAP_PENDING) {
         int64_t remaining = data->state.deadline - k_uptime_get();
@@ -73,6 +79,7 @@ static void timeout(struct k_work *work) {
 
 static int pressed(struct zmk_behavior_binding *binding, struct zmk_behavior_binding_event event) {
     const struct device *dev = zmk_behavior_get_binding(binding->behavior_dev);
+    const struct z_shift_config *cfg = dev->config;
     struct z_shift_data *data = dev->data;
     k_mutex_lock(&z_shift_mutex, K_FOREVER);
     if (data->state.phase != ZS_IDLE && data->origin.position != event.position) {
@@ -80,7 +87,11 @@ static int pressed(struct zmk_behavior_binding *binding, struct zmk_behavior_bin
         return -EBUSY;
     }
     data->origin = event;
-    apply(dev, ZS_PRESS, event.timestamp);
+    /* A Z in a typing streak must remain a letter even when the following
+     * key overlaps it. An idle-started double tap still uses its own window. */
+    bool typing = typing_seen && event.timestamp >= last_typing_timestamp &&
+                  event.timestamp - last_typing_timestamp < cfg->prior_idle_ms;
+    apply(dev, typing ? ZS_TYPING_PRESS : ZS_PRESS, event.timestamp);
     k_mutex_unlock(&z_shift_mutex);
     return ZMK_BEHAVIOR_OPAQUE;
 }
@@ -107,6 +118,15 @@ static void other_key(const struct device *dev, const struct zmk_position_state_
 }
 
 static int position_listener(const zmk_event_t *eh) {
+    const struct zmk_keycode_state_changed *keycode = as_zmk_keycode_state_changed(eh);
+    if (keycode && keycode->state && keycode->usage_page == HID_USAGE_KEY &&
+        !is_mod(keycode->usage_page, keycode->keycode)) {
+        k_mutex_lock(&z_shift_mutex, K_FOREVER);
+        typing_seen = true;
+        last_typing_timestamp = keycode->timestamp;
+        k_mutex_unlock(&z_shift_mutex);
+        return ZMK_EV_EVENT_BUBBLE;
+    }
     const struct zmk_position_state_changed *event = as_zmk_position_state_changed(eh);
     if (event && event->state) {
 #define OTHER_KEY(n) other_key(DEVICE_DT_INST_GET(n), event);
@@ -118,6 +138,7 @@ static int position_listener(const zmk_event_t *eh) {
 
 ZMK_LISTENER(coron44bt_z_shift, position_listener);
 ZMK_SUBSCRIPTION(coron44bt_z_shift, zmk_position_state_changed);
+ZMK_SUBSCRIPTION(coron44bt_z_shift, zmk_keycode_state_changed);
 
 static int init(const struct device *dev) {
     struct z_shift_data *data = dev->data;
@@ -146,6 +167,7 @@ static const struct behavior_driver_api api = {
                      ZMK_KEYMAP_EXTRACT_BINDING(2, DT_DRV_INST(n))},                               \
         .hold_ms = DT_INST_PROP(n, hold_term_ms),                                                   \
         .double_ms = DT_INST_PROP(n, double_tap_ms),                                                \
+        .prior_idle_ms = DT_INST_PROP(n, require_prior_idle_ms),                                    \
     };                                                                                            \
     BEHAVIOR_DT_INST_DEFINE(n, init, NULL, &data_##n, &config_##n, POST_KERNEL,                     \
                             CONFIG_KERNEL_INIT_PRIORITY_DEFAULT, &api);

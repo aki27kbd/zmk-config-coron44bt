@@ -15,6 +15,10 @@ static const struct zmk_behavior_binding keys[] = {
     {.behavior_dev = DEVICE_DT_NAME(DT_NODELABEL(kp)), .param1 = MINUS},
     {.behavior_dev = DEVICE_DT_NAME(DT_NODELABEL(kp)), .param1 = RSHFT},
     {.behavior_dev = DEVICE_DT_NAME(DT_NODELABEL(kp)), .param1 = N2},
+    {.behavior_dev = DEVICE_DT_NAME(DT_NODELABEL(kp)), .param1 = H},
+    {.behavior_dev = DEVICE_DT_NAME(DT_NODELABEL(kp)), .param1 = I},
+    {.behavior_dev = DEVICE_DT_NAME(DT_NODELABEL(kp)), .param1 = E},
+    {.behavior_dev = DEVICE_DT_NAME(DT_NODELABEL(kp)), .param1 = N},
 };
 
 uint32_t zmk_keymap_layer_state(void) { return 1; }

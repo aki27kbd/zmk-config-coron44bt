@@ -7,8 +7,9 @@
     test_transform: matrix_transform {
         compatible = "zmk,matrix-transform";
         rows = <1>;
-        columns = <7>;
-        map = <RC(0,0) RC(0,1) RC(0,2) RC(0,3) RC(0,4) RC(0,5) RC(0,6)>;
+        columns = <11>;
+        map = <RC(0,0) RC(0,1) RC(0,2) RC(0,3) RC(0,4) RC(0,5) RC(0,6)
+               RC(0,7) RC(0,8) RC(0,9) RC(0,10)>;
     };
     behaviors {
         kp: key_press {
@@ -23,12 +24,14 @@
             bindings = <&kp LSHFT>, <&kp Z>, <&kp LS(Z)>;
             hold-term-ms = <180>;
             double-tap-ms = <200>;
+            require-prior-idle-ms = <150>;
         };
     };
     keymap {
         compatible = "zmk,keymap";
         base {
-            bindings = <&z_shift &kp S &kp U &kp M &kp MINUS &kp RSHFT &kp N2>;
+            bindings = <&z_shift &kp S &kp U &kp M &kp MINUS &kp RSHFT &kp N2
+                        &kp H &kp I &kp E &kp N>;
         };
     };
 };
